@@ -19,7 +19,7 @@ from ccai.errors.exceptions import SemanticError
 from ccai.restclient.base.restapigroup import RestApiGroup
 
 from ccai.restclient.lambdalabs.aspectslambdalabs import (
-    AspectsLambdalabs, DEFAULT_LAMBDALABS_ASPECTS
+    AspectsLambdalabs
 )
 from ccai.restclient.lambdalabs.apigroups.groupsupport import (
     compose_leaf, extract_data, raise_for_status, require_identifier,
@@ -43,12 +43,13 @@ class ClustersGroup(RestApiGroup):
     """
 
     def list(self, *,
-             aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+             aspects: Optional[AspectsLambdalabs] = None
              ) -> List[LambdalabsCluster]:
         """
             List every 1-click cluster, following paging cursors.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsCluster` records.
         """
@@ -76,13 +77,14 @@ class ClustersGroup(RestApiGroup):
         return rtnval
 
     def create(self, *, spec: LambdalabsClusterSpec,
-               aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+               aspects: Optional[AspectsLambdalabs] = None
                ) -> LambdalabsCluster:
         """
             Create a 1-click cluster from a cluster spec.
 
             :param spec: The :class:`LambdalabsClusterSpec` to create.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsCluster` record.
 
@@ -102,13 +104,14 @@ class ClustersGroup(RestApiGroup):
         return rtnval
 
     def get(self, *, cluster_id: str,
-            aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+            aspects: Optional[AspectsLambdalabs] = None
             ) -> LambdalabsCluster:
         """
             Retrieve a single 1-click cluster by id.
 
             :param cluster_id: The Lambda Labs cluster identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsCluster` record.
         """
@@ -124,14 +127,15 @@ class ClustersGroup(RestApiGroup):
         return rtnval
 
     def delete(self, *, cluster_id: str,
-               aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+               aspects: Optional[AspectsLambdalabs] = None
                ) -> None:
         """
             Delete a 1-click cluster by id.  A 404 is treated as
             already-removed so the delete is idempotent.
 
             :param cluster_id: The Lambda Labs cluster identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: ``None``.
         """

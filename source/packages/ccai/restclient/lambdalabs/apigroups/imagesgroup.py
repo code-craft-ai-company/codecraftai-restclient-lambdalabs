@@ -17,7 +17,7 @@ from typing import List, Optional, Tuple
 from ccai.restclient.base.restapigroup import RestApiGroup
 
 from ccai.restclient.lambdalabs.aspectslambdalabs import (
-    AspectsLambdalabs, DEFAULT_LAMBDALABS_ASPECTS
+    AspectsLambdalabs
 )
 from ccai.restclient.lambdalabs.apigroups.groupsupport import (
     compose_leaf, extract_data, raise_for_status, safe_json
@@ -36,12 +36,13 @@ class ImagesGroup(RestApiGroup):
     """
 
     def list(self, *,
-             aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+             aspects: Optional[AspectsLambdalabs] = None
              ) -> List[LambdalabsImage]:
         """
             List every supported Lambda Labs operating-system image.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsImage` records.
         """

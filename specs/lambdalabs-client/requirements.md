@@ -11,8 +11,9 @@ exactly those primitives so the `venue-lambdalabs` provisioner in
 
 The client is built on `RestClientBase` from `codecraftai-restclient-base`,
 authenticates with a typed `LambdalabsApiKeyCredential`, and exposes
-`aspects: AspectsRest = DEFAULT_LAMBDALABS_ASPECTS` on every behaviour-bearing
-call. The client does not interpret the neutral provisioning model directly —
+`aspects: Optional[AspectsLambdalabs] = None` on every behaviour-bearing
+call (`None` applies the constructor's aspects, default
+`DEFAULT_LAMBDALABS_ASPECTS`). The client does not interpret the neutral provisioning model directly —
 that mapping lives in the provisioner.
 
 ---

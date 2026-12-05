@@ -19,7 +19,7 @@ from ccai.errors.exceptions import SemanticError
 from ccai.restclient.base.restapigroup import RestApiGroup
 
 from ccai.restclient.lambdalabs.aspectslambdalabs import (
-    AspectsLambdalabs, DEFAULT_LAMBDALABS_ASPECTS
+    AspectsLambdalabs
 )
 from ccai.restclient.lambdalabs.apigroups.groupsupport import (
     compose_leaf, extract_data, raise_for_status, require_identifier,
@@ -46,12 +46,13 @@ class InstancesGroup(RestApiGroup):
     """
 
     def list(self, *,
-             aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+             aspects: Optional[AspectsLambdalabs] = None
              ) -> List[LambdalabsInstance]:
         """
             List every instance, following paging cursors transparently.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsInstance` records.
         """
@@ -79,13 +80,14 @@ class InstancesGroup(RestApiGroup):
         return rtnval
 
     def get(self, *, instance_id: str,
-            aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+            aspects: Optional[AspectsLambdalabs] = None
             ) -> LambdalabsInstance:
         """
             Retrieve a single instance by id.
 
             :param instance_id: The Lambda Labs instance identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsInstance` record.
         """
@@ -101,13 +103,14 @@ class InstancesGroup(RestApiGroup):
         return rtnval
 
     def launch(self, *, spec: LambdalabsLaunchSpec,
-               aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+               aspects: Optional[AspectsLambdalabs] = None
                ) -> List[LambdalabsInstance]:
         """
             Launch one or more instances from a launch spec.
 
             :param spec: The :class:`LambdalabsLaunchSpec` to launch.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of launched :class:`LambdalabsInstance`
                 records.
@@ -148,7 +151,7 @@ class InstancesGroup(RestApiGroup):
         return rtnval
 
     def terminate(self, *, instance_ids: List[str],
-                  aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                  aspects: Optional[AspectsLambdalabs] = None
                   ) -> LambdalabsTerminationResult:
         """
             Terminate one or more instances by id.
@@ -157,7 +160,8 @@ class InstancesGroup(RestApiGroup):
             ``already_terminated`` list rather than raising.
 
             :param instance_ids: The instance identifiers to terminate.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsTerminationResult`.
 

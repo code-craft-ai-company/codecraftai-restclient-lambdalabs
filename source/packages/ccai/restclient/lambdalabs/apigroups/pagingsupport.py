@@ -12,7 +12,13 @@ __copyright__ = "Copyright 2026, Code Craft AI LLC"
 __credits__ = []
 
 
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, List, Optional, Set
+
+import os
+
+from ccai.restclient.lambdalabs.exceptions.lambdalabserrors import (
+    LambdalabsError
+)
 
 
 # Lambda Labs v1 list endpoints return the full result in a single 'data'
@@ -35,6 +41,9 @@ def collect_all_pages(*, fetch_page: Callable[[Optional[str]], Any],
             ``fetch_page`` is responsible for reading it).
 
         :returns: The flattened list of items across every page.
+
+        :raises: :class:`LambdalabsError` when the endpoint repeats a cursor,
+            which would otherwise page forever.
     """
     # `cursor_field` is accepted so callers and tests can document which
     # field name the endpoint uses; the actual read happens in fetch_page.
@@ -42,6 +51,7 @@ def collect_all_pages(*, fetch_page: Callable[[Optional[str]], Any],
 
     collected: List[Any] = []
     cursor: Optional[str] = None
+    seen_cursors: Set[str] = set()
 
     while True:
         page_items, next_cursor = fetch_page(cursor)
@@ -53,6 +63,16 @@ def collect_all_pages(*, fetch_page: Callable[[Optional[str]], Any],
         if len(next_cursor) == 0:
             break
 
+        if next_cursor in seen_cursors:
+            err_msg_lines = [
+                "A Lambda Labs list endpoint repeated a paging cursor."
+            ]
+            err_msg_lines.append("CURSOR: {}".format(next_cursor))
+            err_msg_lines.append("ITEMS COLLECTED: {}".format(len(collected)))
+            err_msg = os.linesep.join(err_msg_lines)
+            raise LambdalabsError(err_msg)
+
+        seen_cursors.add(next_cursor)
         cursor = next_cursor
 
     rtnval = collected

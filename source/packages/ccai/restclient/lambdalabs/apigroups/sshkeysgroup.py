@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ccai.restclient.base.restapigroup import RestApiGroup
 
 from ccai.restclient.lambdalabs.aspectslambdalabs import (
-    AspectsLambdalabs, DEFAULT_LAMBDALABS_ASPECTS
+    AspectsLambdalabs
 )
 from ccai.restclient.lambdalabs.apigroups.groupsupport import (
     compose_leaf, extract_data, raise_for_status, require_identifier,
@@ -36,12 +36,13 @@ class SshKeysGroup(RestApiGroup):
     """
 
     def list(self, *,
-             aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+             aspects: Optional[AspectsLambdalabs] = None
              ) -> List[LambdalabsSshKey]:
         """
             List every registered SSH key, following any paging cursors.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsSshKey` records.
         """
@@ -69,7 +70,7 @@ class SshKeysGroup(RestApiGroup):
         return rtnval
 
     def register(self, *, name: str, public_key: str,
-                 aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                 aspects: Optional[AspectsLambdalabs] = None
                  ) -> LambdalabsSshKey:
         """
             Register an SSH key, reusing an existing key with the same name.
@@ -80,7 +81,8 @@ class SshKeysGroup(RestApiGroup):
 
             :param name: The SSH key name.
             :param public_key: The OpenSSH-format public key string.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: The registered or pre-existing
                 :class:`LambdalabsSshKey`.
@@ -106,14 +108,15 @@ class SshKeysGroup(RestApiGroup):
         return rtnval
 
     def delete(self, *, key_id: str,
-               aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+               aspects: Optional[AspectsLambdalabs] = None
                ) -> None:
         """
             Delete an SSH key by id.  A 404 is treated as already-removed so
             the delete is idempotent.
 
             :param key_id: The Lambda Labs SSH key identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: ``None``.
         """

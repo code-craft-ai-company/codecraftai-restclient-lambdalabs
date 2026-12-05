@@ -16,7 +16,7 @@ Highlights
 - Instance lifecycle — enumerate instance types and regions, launch and terminate instances with attached SSH keys and optional shared file systems, and report status during the wait-for-running stage of an ``apply``.
 - 1-click clusters — provision and reuse multi-node clusters for distributed training jobs.
 - Neutral provisioning model — results map onto the ``CloudInstance`` + ``CloudSharedFilesystem`` + ``CloudAcceleratorSpec`` model defined in ``codecraftai-provisioning``.
-- Aspects-driven transport — every behaviour-bearing call accepts ``aspects: AspectsRest = DEFAULT_LAMBDALABS_ASPECTS``; credentials enter as typed ``LambdalabsApiKeyCredential`` instances from ``codecraftai-credentials``.
+- Aspects-driven transport — every behaviour-bearing call accepts ``aspects: Optional[AspectsLambdalabs] = None`` (``None`` applies the constructor's aspects, default ``DEFAULT_LAMBDALABS_ASPECTS``); credentials enter as typed ``LambdalabsApiKeyCredential`` instances from ``codecraftai-credentials``.
 
 Repository Structure
 ====================

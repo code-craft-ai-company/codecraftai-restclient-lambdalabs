@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ccai.restclient.base.restapigroup import RestApiGroup
 
 from ccai.restclient.lambdalabs.aspectslambdalabs import (
-    AspectsLambdalabs, DEFAULT_LAMBDALABS_ASPECTS
+    AspectsLambdalabs
 )
 from ccai.restclient.lambdalabs.apigroups.groupsupport import (
     compose_leaf, extract_data, raise_for_status, require_identifier,
@@ -39,12 +39,13 @@ class FilesystemsGroup(RestApiGroup):
     """
 
     def list(self, *,
-             aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+             aspects: Optional[AspectsLambdalabs] = None
              ) -> List[LambdalabsFilesystem]:
         """
             List every persistent file system, following paging cursors.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsFilesystem` records.
         """
@@ -72,7 +73,7 @@ class FilesystemsGroup(RestApiGroup):
         return rtnval
 
     def create(self, *, name: str, region: str,
-               aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+               aspects: Optional[AspectsLambdalabs] = None
                ) -> LambdalabsFilesystem:
         """
             Create a persistent file system, reusing an existing file system
@@ -80,7 +81,8 @@ class FilesystemsGroup(RestApiGroup):
 
             :param name: The file-system name.
             :param region: The region to create the file system in.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: The created or pre-existing
                 :class:`LambdalabsFilesystem`.
@@ -106,14 +108,15 @@ class FilesystemsGroup(RestApiGroup):
         return rtnval
 
     def delete(self, *, filesystem_id: str,
-               aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+               aspects: Optional[AspectsLambdalabs] = None
                ) -> None:
         """
             Delete a file system by id.  A 404 is treated as already-removed
             so the delete is idempotent.
 
             :param filesystem_id: The Lambda Labs file-system identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: ``None``.
         """

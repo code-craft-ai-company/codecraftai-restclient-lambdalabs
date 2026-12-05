@@ -12,12 +12,12 @@ __copyright__ = "Copyright 2026, Code Craft AI LLC"
 __credits__ = []
 
 
-from typing import List
+from typing import List, Optional
 
 from ccai.restclient.base.restapigroup import RestApiGroup
 
 from ccai.restclient.lambdalabs.aspectslambdalabs import (
-    AspectsLambdalabs, DEFAULT_LAMBDALABS_ASPECTS
+    AspectsLambdalabs
 )
 from ccai.restclient.lambdalabs.apigroups.groupsupport import (
     compose_leaf, extract_data, raise_for_status
@@ -38,12 +38,13 @@ class InstanceTypesGroup(RestApiGroup):
     """
 
     def list(self, *,
-             aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+             aspects: Optional[AspectsLambdalabs] = None
              ) -> List[LambdalabsInstanceType]:
         """
             List every Lambda Labs instance type with region capacity.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsInstanceType` records.
         """
@@ -67,13 +68,14 @@ class InstanceTypesGroup(RestApiGroup):
         return rtnval
 
     def get(self, *, name: str,
-            aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+            aspects: Optional[AspectsLambdalabs] = None
             ) -> LambdalabsInstanceType:
         """
             Retrieve a single instance type by name.
 
             :param name: The instance-type slug.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsInstanceType` record.
 

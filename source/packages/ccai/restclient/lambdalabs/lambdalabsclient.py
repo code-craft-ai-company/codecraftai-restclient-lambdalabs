@@ -54,7 +54,7 @@ from ccai.restclient.lambdalabs.model.lambdalabsfilesystem import (
 )
 from ccai.restclient.lambdalabs.model.lambdalabsimage import LambdalabsImage
 from ccai.restclient.lambdalabs.model.lambdalabsinstance import (
-    LambdalabsInstance
+    LambdalabsInstance, STATUS_TERMINATED, STATUS_TERMINATING
 )
 from ccai.restclient.lambdalabs.model.lambdalabsinstancetype import (
     LambdalabsInstanceType
@@ -89,8 +89,9 @@ class LambdalabsClient(RestClientBase):
         surface to call.
 
         All behaviour-bearing methods accept
-        ``aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS`` as a
-        named-only parameter; no behaviour-modifying decorators are used.
+        ``aspects: Optional[AspectsLambdalabs] = None`` as a named-only
+        parameter; ``None`` applies the aspects given to the constructor. No
+        behaviour-modifying decorators are used.
     """
 
     def __init__(self, *, credential: BaseCredential,
@@ -206,7 +207,7 @@ class LambdalabsClient(RestClientBase):
                 params: Optional[Dict[str, str]] = None,
                 json_body: Optional[Union[Dict[str, Any], list]] = None,
                 headers: Optional[Dict[str, str]] = None,
-                aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                aspects: Optional[AspectsLambdalabs] = None
                 ) -> Response:
         """
             Issue a single REST call against the Lambda Labs Cloud API.
@@ -220,11 +221,16 @@ class LambdalabsClient(RestClientBase):
             :param params: Optional query-string parameters.
             :param json_body: Optional dict/list serialized as the body.
             :param headers: Optional additional request headers.
-            :param aspects: Behaviour-control aspects for the call.
+            :param aspects: Behaviour-control aspects for the call; ``None``
+                uses the client's aspects.  A session supplied through
+                ``aspects.session`` is used as-is; otherwise the client's
+                own authenticated session is reused across calls.
 
             :returns: The :class:`Response` object from the call.
         """
-        session = self._authenticated_session()
+        aspects = self.resolve_aspects(aspects=aspects)
+
+        session = self._get_session(aspects)
         call_url = self._format_call_url(leaf)
         send_timeouts = (aspects.connection_timeout,
                          aspects.inactivity_timeout)
@@ -247,6 +253,48 @@ class LambdalabsClient(RestClientBase):
         rtnval = response
         return rtnval
 
+    def resolve_aspects(self, *, aspects: Optional[AspectsLambdalabs]
+                        ) -> AspectsLambdalabs:
+        """
+            Resolve the aspects a call runs with: the explicit ``aspects``
+            argument when given, otherwise the aspects supplied to the
+            constructor.
+
+            :param aspects: The aspects passed to the call, or ``None``.
+
+            :returns: The :class:`AspectsLambdalabs` to apply.
+        """
+        rtnval = aspects
+        if rtnval is None:
+            rtnval = self._aspects
+        return rtnval
+
+    def authenticate(self) -> None:
+        """
+            Build the client's authenticated :class:`Session`.  Lambda Labs
+            uses a Bearer API key, so no login round-trip is needed; the
+            session is built once and reused by every call that does not
+            supply its own session through ``aspects.session``.
+
+            :returns: ``None``.
+        """
+        self._session = self._authenticated_session()
+        return
+
+    def close(self) -> None:
+        """
+            Close the session the client owns.  Sessions supplied through
+            ``aspects.session`` belong to the caller and are left open.  A
+            later call builds a new session.
+
+            :returns: ``None``.
+        """
+        session = self._session
+        self._session = None
+        if session is not None:
+            session.close()
+        return
+
     def _authenticated_session(self) -> Session:
         """
             Build a :class:`Session` carrying the Bearer-token header.
@@ -268,12 +316,13 @@ class LambdalabsClient(RestClientBase):
     # ------------------------------------------------------------------
 
     def list_instance_types(self, *,
-                            aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                            aspects: Optional[AspectsLambdalabs] = None
                             ) -> List[LambdalabsInstanceType]:
         """
             Enumerate every Lambda Labs instance type with region capacity.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsInstanceType` records.
         """
@@ -281,13 +330,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def get_instance_type(self, *, name: str,
-                          aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                          aspects: Optional[AspectsLambdalabs] = None
                           ) -> LambdalabsInstanceType:
         """
             Retrieve a single instance type by name.
 
             :param name: The instance-type slug.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsInstanceType` record.
 
@@ -297,12 +347,13 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def list_images(self, *,
-                    aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                    aspects: Optional[AspectsLambdalabs] = None
                     ) -> List[LambdalabsImage]:
         """
             Enumerate the supported Lambda Labs operating-system images.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsImage` records.
         """
@@ -314,14 +365,15 @@ class LambdalabsClient(RestClientBase):
     # ------------------------------------------------------------------
 
     def register_ssh_key(self, *, name: str, public_key: str,
-                         aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                         aspects: Optional[AspectsLambdalabs] = None
                          ) -> LambdalabsSshKey:
         """
             Register an SSH key, reusing an existing key of the same name.
 
             :param name: The SSH key name.
             :param public_key: The OpenSSH-format public key string.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: The registered or pre-existing
                 :class:`LambdalabsSshKey`.
@@ -331,12 +383,13 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def list_ssh_keys(self, *,
-                      aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                      aspects: Optional[AspectsLambdalabs] = None
                       ) -> List[LambdalabsSshKey]:
         """
             Enumerate every registered SSH key.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsSshKey` records.
         """
@@ -344,13 +397,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def delete_ssh_key(self, *, key_id: str,
-                       aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                       aspects: Optional[AspectsLambdalabs] = None
                        ) -> None:
         """
             Delete an SSH key by id (idempotent).
 
             :param key_id: The Lambda Labs SSH key identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: ``None``.
         """
@@ -362,7 +416,7 @@ class LambdalabsClient(RestClientBase):
     # ------------------------------------------------------------------
 
     def create_filesystem(self, *, name: str, region: str,
-                          aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                          aspects: Optional[AspectsLambdalabs] = None
                           ) -> LambdalabsFilesystem:
         """
             Create a persistent file system, reusing an existing one of the
@@ -370,7 +424,8 @@ class LambdalabsClient(RestClientBase):
 
             :param name: The file-system name.
             :param region: The region to create the file system in.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsFilesystem` record.
         """
@@ -379,12 +434,13 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def list_filesystems(self, *,
-                         aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                         aspects: Optional[AspectsLambdalabs] = None
                          ) -> List[LambdalabsFilesystem]:
         """
             Enumerate every persistent file system.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsFilesystem` records.
         """
@@ -392,13 +448,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def delete_filesystem(self, *, filesystem_id: str,
-                          aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                          aspects: Optional[AspectsLambdalabs] = None
                           ) -> None:
         """
             Delete a file system by id (idempotent).
 
             :param filesystem_id: The Lambda Labs file-system identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: ``None``.
         """
@@ -410,13 +467,14 @@ class LambdalabsClient(RestClientBase):
     # ------------------------------------------------------------------
 
     def launch_instances(self, *, spec: LambdalabsLaunchSpec,
-                         aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                         aspects: Optional[AspectsLambdalabs] = None
                          ) -> List[LambdalabsInstance]:
         """
             Launch one or more instances from a launch spec.
 
             :param spec: The :class:`LambdalabsLaunchSpec` to launch.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of launched :class:`LambdalabsInstance`
                 records.
@@ -427,13 +485,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def get_instance(self, *, instance_id: str,
-                     aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                     aspects: Optional[AspectsLambdalabs] = None
                      ) -> LambdalabsInstance:
         """
             Retrieve a single instance by id.
 
             :param instance_id: The Lambda Labs instance identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsInstance` record.
         """
@@ -441,12 +500,13 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def list_instances(self, *,
-                       aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                       aspects: Optional[AspectsLambdalabs] = None
                        ) -> List[LambdalabsInstance]:
         """
             Enumerate every instance.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsInstance` records.
         """
@@ -454,13 +514,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def terminate_instances(self, *, instance_ids: List[str],
-                            aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                            aspects: Optional[AspectsLambdalabs] = None
                             ) -> LambdalabsTerminationResult:
         """
             Terminate one or more instances by id.
 
             :param instance_ids: The instance identifiers to terminate.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsTerminationResult`.
         """
@@ -473,12 +534,13 @@ class LambdalabsClient(RestClientBase):
     # ------------------------------------------------------------------
 
     def list_clusters(self, *,
-                      aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                      aspects: Optional[AspectsLambdalabs] = None
                       ) -> List[LambdalabsCluster]:
         """
             Enumerate every 1-click cluster.
 
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A list of :class:`LambdalabsCluster` records.
         """
@@ -486,13 +548,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def create_cluster(self, *, spec: LambdalabsClusterSpec,
-                        aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                        aspects: Optional[AspectsLambdalabs] = None
                         ) -> LambdalabsCluster:
         """
             Create a 1-click cluster from a cluster spec.
 
             :param spec: The :class:`LambdalabsClusterSpec` to create.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsCluster` record.
         """
@@ -500,13 +563,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def get_cluster(self, *, cluster_id: str,
-                    aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                    aspects: Optional[AspectsLambdalabs] = None
                     ) -> LambdalabsCluster:
         """
             Retrieve a single 1-click cluster by id.
 
             :param cluster_id: The Lambda Labs cluster identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: A :class:`LambdalabsCluster` record.
         """
@@ -514,13 +578,14 @@ class LambdalabsClient(RestClientBase):
         return rtnval
 
     def delete_cluster(self, *, cluster_id: str,
-                       aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                       aspects: Optional[AspectsLambdalabs] = None
                        ) -> None:
         """
             Delete a 1-click cluster by id (idempotent).
 
             :param cluster_id: The Lambda Labs cluster identifier.
-            :param aspects: Behaviour control for the call.
+            :param aspects: Behaviour control for the call; ``None`` uses
+                the client's aspects.
 
             :returns: ``None``.
         """
@@ -532,7 +597,7 @@ class LambdalabsClient(RestClientBase):
     # ------------------------------------------------------------------
 
     def wait_until_running(self, *, instance_id: str,
-                           aspects: AspectsLambdalabs = DEFAULT_LAMBDALABS_ASPECTS
+                           aspects: Optional[AspectsLambdalabs] = None
                            ) -> LambdalabsInstance:
         """
             Poll an instance until it reaches the ``active`` state.
@@ -550,11 +615,15 @@ class LambdalabsClient(RestClientBase):
 
             :raises: :class:`SemanticError` when ``instance_id`` is empty,
                 :class:`LambdalabsInstanceFailedError` when the instance
-                enters a terminal-failed state, and :class:`TimeoutError`
+                enters a terminal-failed state or is terminating or
+                terminated, and :class:`TimeoutError`
                 when the timeout elapses before the instance is active.
         """
         if instance_id is None or len(instance_id) == 0:
             raise SemanticError("'instance_id' must be a non-empty string.")
+
+        if aspects is None:
+            aspects = self._aspects
 
         timeout = aspects.wait_running_timeout_seconds
         interval = aspects.wait_running_interval_seconds
@@ -571,7 +640,10 @@ class LambdalabsClient(RestClientBase):
                 rtnval = instance
                 return rtnval
 
-            if instance.is_terminal_failed:
+            # An instance that is being (or has been) terminated can never
+            # become active; waiting out the timeout would only hide that.
+            if instance.is_terminal_failed or last_status in (
+                    STATUS_TERMINATING, STATUS_TERMINATED):
                 err_msg_lines = [
                     "Lambda Labs instance entered a terminal-failed state."
                 ]
